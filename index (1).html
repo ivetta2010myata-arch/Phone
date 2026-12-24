@@ -1,0 +1,79 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Смартфоны</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon192.png">
+<meta name="theme-color" content="#faf9f5">
+<style>
+:root{--bg:#faf9f5;--card:#fff;--ink:#1f1e1b;--mute:#73716a;--line:#e8e6dc;--acc:#c15f3c;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#262624;--card:#30302e;--ink:#f3f1ea;--mute:#a8a69d;--line:#42413d;--acc:#d97757}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;padding:env(safe-area-inset-top) 16px 90px}
+h1,h2{font-family:Georgia,serif;font-weight:400;margin:20px 0 12px}h1{font-size:28px}h2{font-size:21px}
+button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+button.on,.main{background:var(--acc);border-color:var(--acc);color:#fff}
+input[type=search],input[type=number],select{width:100%;margin-bottom:8px}input[type=range]{width:100%;accent-color:var(--acc);padding:0}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row>div{flex:1;min-width:0}small{color:var(--mute);display:block}
+.pic{width:46px;height:62px;object-fit:contain;flex:none}
+.ph{border:2px solid var(--mute);border-radius:9px;width:32px;height:62px;position:relative;margin:0 7px}
+.ph:after{content:"";position:absolute;left:5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--mute);box-shadow:0 11px var(--mute)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;border:0;background:none;font-size:12px;padding:10px 0;color:var(--mute)}nav button.on{color:var(--acc);background:none;font-weight:600}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:18px;width:94%;max-height:88vh;padding:16px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+.best{color:var(--acc);font-weight:600}.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}a{color:var(--ink)}
+</style></head><body><main id="app">Загрузка…</main><nav id="nav"></nav><dialog id="dlg"></dialog>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const F={price:['Цена','$',-1],year:['Год','',1],screen:['Экран','″',1],hz:['Частота',' Гц',1],chip:['Процессор','',0],perf:['Мощность','/100',1],ram:['ОЗУ',' ГБ',1],rom:['Память',' ГБ',1],mp:['Основная камера',' Мп',1],cam:['Качество камеры','/100',1],mah:['Батарея',' мА·ч',1],watt:['Зарядка',' Вт',1],ip:['Защита IP','',1],g:['Вес',' г',-1]};
+const PR={cam:'Камера',perf:'Мощность',mah:'Батарея',watt:'Зарядка',hz:'Плавность экрана',ip:'Защита от воды',g:'Лёгкость'};
+const TABS={cat:'Каталог',pick:'Подбор',cmp:'Сравнить',tops:'Топы',news:'Новости'};
+let S={fav:[],cmp:[],tops:{},rate:{},pics:{},budget:500,w:{cam:3,perf:2,mah:2,watt:1,hz:1,ip:1,g:0}};
+try{Object.assign(S,JSON.parse(localStorage.phones||'{}'))}catch(e){}
+const save=()=>{try{localStorage.phones=JSON.stringify(S)}catch(e){alert('Не хватает места для сохранения')}};
+let P=[],N=[],tab='cat',q='',sort='year',onlyFav=false;
+const by=id=>P.find(p=>p.name===id);
+const val=(p,k)=>p[k]+F[k][1];
+const pic=p=>{const u=S.pics[p.name]||p.img;return u?`<img class="pic" src="${esc(u)}" alt="" loading="lazy">`:'<span class="ph"></span>'};
+const row=(p,right='',pre='')=>`<div class="row" data-a="open" data-id="${esc(p.name)}">${pre}${pic(p)}<div><b>${esc(p.name)}</b><small>${p.year}, $${p.price}, ${p.ram}/${p.rom} ГБ</small></div>${right}</div>`;
+function score(p){let s=0,t=0;for(const k in PR){const a=P.map(x=>x[k]),lo=Math.min(...a),hi=Math.max(...a);let v=(p[k]-lo)/(hi-lo||1);if(F[k][2]<0)v=1-v;s+=v*S.w[k];t+=+S.w[k]}return t?Math.round(s/t*100):0}
+function list(){let a=P.filter(p=>p.name.toLowerCase().includes(q.toLowerCase())&&(!onlyFav||S.fav.includes(p.name)));
+a.sort((x,y)=>(y[sort]-x[sort])*F[sort][2]);
+return a.map((p,i)=>row(p,sort==='year'?'':`<span class="best">${val(p,sort)}</span>`,sort==='year'?'':`<small>${i+1}</small>`)).join('')||'<p>Ничего не найдено. Попробуйте другое название или отключите избранное.</p>'}
+function picks(){const a=P.filter(p=>p.price<=S.budget).map(p=>[p,score(p)]).sort((x,y)=>y[1]-x[1]||x[0].price-y[0].price);
+return a.map(([p,s],i)=>row(p,`<span class="best">${s}</span>`,`<small>${i+1}</small>`)).join('')||'<p>До этой суммы в базе нет телефонов. Увеличьте бюджет.</p>'}
+function compare(){const a=S.cmp.map(by).filter(Boolean);if(!a.length)return '<p>Откройте телефон и нажмите «Сравнить». Можно выбрать до трёх.</p>';
+return `<div class="scroll"><table><tr><th></th>${a.map(p=>`<th>${pic(p)}<br>${esc(p.name)}<br><button data-a="cmp" data-id="${esc(p.name)}">Убрать</button></th>`).join('')}</tr>${Object.keys(F).map(k=>{const d=F[k][2],best=d&&a.length>1?Math.max(...a.map(p=>p[k]*d)):null;return `<tr><td><small>${F[k][0]}</small></td>${a.map(p=>`<td class="${best!==null&&p[k]*d===best?'best':''}">${esc(val(p,k))}</td>`).join('')}</tr>`}).join('')}</table></div>`}
+function tops(){return '<button class="main" data-a="newtop">Создать топ</button>'+Object.entries(S.tops).map(([n,a])=>`<h2>${esc(n)}</h2>${a.map((id,i)=>by(id)?row(by(id),`<button data-a="up" data-t="${esc(n)}" data-i="${i}">↑</button><button data-a="rm" data-t="${esc(n)}" data-i="${i}">✕</button>`,`<small>${i+1}</small>`):'').join('')||'<p>Пусто. Откройте телефон и добавьте его в этот топ.</p>'}<div class="acts"><button data-a="deltop" data-t="${esc(n)}">Удалить топ</button></div>`).join('')+'<h2>Мои оценки</h2>'+(Object.entries(S.rate).sort((a,b)=>b[1]-a[1]).map(([id,r])=>by(id)?row(by(id),`<span class="best">${r}/10</span>`):'').join('')||'<p>Вы пока ничего не оценили.</p>')}
+function render(){const v={
+cat:()=>`<input type="search" id="q" placeholder="Найти смартфон" value="${esc(q)}"><select id="sort">${Object.keys(F).filter(k=>F[k][2]).map(k=>`<option value="${k}" ${k===sort?'selected':''}>Топ: ${F[k][0].toLowerCase()}</option>`).join('')}</select><button data-a="onlyfav" class="${onlyFav?'on':''}">♥ Избранное</button><div id="out">${list()}</div>`,
+pick:()=>`<label>Бюджет, $<input type="number" id="budget" value="${S.budget}" inputmode="numeric"></label><p>Что для вас важно?</p>${Object.keys(PR).map(k=>`<label>${PR[k]}<input type="range" min="0" max="5" data-w="${k}" value="${S.w[k]}"></label>`).join('')}<h2>Лучшее за эти деньги</h2><div id="out">${picks()}</div>`,
+cmp:compare,tops,
+news:()=>N.map(n=>`<div class="row"><div><a href="${/^https:/.test(n.link)?esc(n.link):'#'}" target="_blank" rel="noopener">${esc(n.title)}</a><small>${esc(n.date)}</small></div></div>`).join('')||'<p>Новости появятся после первого запуска обновления на GitHub.</p>'};
+$('#app').innerHTML=`<h1>${TABS[tab]}</h1>`+v[tab]()+'<small style="margin-top:24px">Часть данных: <a href="https://github.com/GetTechAPI/TechAPI">TechAPI</a>, лицензия CC BY-SA 4.0</small>';
+$('#nav').innerHTML=Object.entries(TABS).map(([k,n])=>`<button data-a="tab" data-id="${k}" class="${k===tab?'on':''}">${n}</button>`).join('')}
+function open_(id){const p=by(id),e=esc(id),d=$('#dlg');d.innerHTML=`<button data-a="close">Закрыть</button><h2>${e}</h2>${pic(p)}<div class="acts"><button data-a="fav" data-id="${e}" class="${S.fav.includes(id)?'on':''}">♥ В избранное</button><button data-a="cmp" data-id="${e}" class="${S.cmp.includes(id)?'on':''}">Сравнить</button></div>
+<table>${Object.keys(F).map(k=>`<tr><td><small>${F[k][0]}</small></td><td>${esc(val(p,k))}</td></tr>`).join('')}</table>
+<p>Моя оценка</p><select data-rate="${e}"><option value="">Нет</option>${[10,9,8,7,6,5,4,3,2,1].map(n=>`<option ${S.rate[id]==n?'selected':''}>${n}</option>`).join('')}</select>
+<div class="acts">${Object.keys(S.tops).map(n=>`<button data-a="add" data-t="${esc(n)}" data-id="${e}">В топ «${esc(n)}»</button>`).join('')}</div>
+<label>Своё фото задней крышки<input type="file" accept="image/*" data-photo="${e}"></label>`;if(!d.open)d.showModal()}
+document.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,id,t,i}=b.dataset;
+if(a==='open'){if(!e.target.closest('button'))open_(id);return}
+if(a==='close'){$('#dlg').close();return render()}
+if(a==='tab'){tab=id;scrollTo(0,0)}
+if(a==='onlyfav')onlyFav=!onlyFav;
+if(a==='fav'||a==='cmp'){const l=S[a],x=l.indexOf(id);if(x>=0)l.splice(x,1);else if(a==='cmp'&&l.length>2)return alert('Можно сравнить не больше трёх');else l.push(id)}
+if(a==='newtop'){const n=(prompt('Название топа')||'').trim();if(n&&!Object.hasOwn(S.tops,n))S.tops[n]=[]}
+if(a==='add'){if(!S.tops[t].includes(id))S.tops[t].push(id);b.textContent='Добавлено'}
+if(a==='up'&&+i){const l=S.tops[t];[l[i-1],l[+i]]=[l[+i],l[i-1]]}
+if(a==='rm')S.tops[t].splice(+i,1);
+if(a==='deltop'&&confirm('Удалить этот топ?'))delete S.tops[t];
+save();render();if($('#dlg').open&&(a==='fav'||a==='cmp'))open_(id)};
+document.oninput=e=>{const t=e.target;if(t.id==='q'){q=t.value;$('#out').innerHTML=list()}
+if(t.id==='budget'){S.budget=+t.value;save();$('#out').innerHTML=picks()}
+if(t.dataset.w){S.w[t.dataset.w]=+t.value;save();$('#out').innerHTML=picks()}};
+document.onchange=async e=>{const t=e.target;if(t.id==='sort'){sort=t.value;render()}
+if(t.dataset.rate){if(t.value)S.rate[t.dataset.rate]=+t.value;else delete S.rate[t.dataset.rate];save()}
+if(t.dataset.photo&&t.files[0]){const m=await createImageBitmap(t.files[0]),c=document.createElement('canvas'),k=Math.min(1,240/m.height);c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);S.pics[t.dataset.photo]=c.toDataURL('image/jpeg',.8);save();open_(t.dataset.photo)}};
+const get=u=>fetch(u,{cache:'no-cache'}).then(r=>r.json());
+get('phones.json').then(d=>{P=d.rows.map(r=>Object.fromEntries(d.fields.map((f,i)=>[f,r[i]])));P.forEach(p=>p.img=(d.images||{})[p.name]);render();get('news.json').then(n=>{N=n;if(tab==='news')render()}).catch(()=>{})}).catch(()=>$('#app').textContent='Не удалось загрузить базу. Проверьте, что phones.json загружен.');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
